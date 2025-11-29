@@ -20,14 +20,9 @@ namespace Zimmet_Bakim_Takip.Database
             
             try
             {
-                // Veritabanını tamamen sil ve yeniden oluştur (sıfırdan başla)
-                await context.Database.EnsureDeletedAsync();
-                await context.Database.EnsureCreatedAsync();
-                Debug.WriteLine("DbInitializer: Veritabanı yeniden oluşturuldu.");
-                
-                // Varsayılan kullanıcıları ekle
+                // Varsayılan kullanıcıları ekle (destructive işlemler kaldırıldı)
                 await SeedUsersAsync(context);
-                Debug.WriteLine("DbInitializer: Veritabanı başarıyla başlatıldı.");
+                Debug.WriteLine("DbInitializer: Kullanıcı başlangıç verileri işlendi.");
 
                 // SQLite bağlantısı açılır
                 string connectionString = context.Database.GetConnectionString();

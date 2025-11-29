@@ -127,7 +127,17 @@ namespace Zimmet_Bakim_Takip.Database
             try 
             {
                 var optionsBuilder = new DbContextOptionsBuilder<AppDbContext>();
-                optionsBuilder.UseSqlite($"Data Source={GetDbPath()}");
+                var settings = SharedDatabaseSettings.Instance;
+                
+                if (string.Equals(settings.DbProvider, "sqlserver", StringComparison.OrdinalIgnoreCase) 
+                    && !string.IsNullOrWhiteSpace(settings.SqlServerConnectionString))
+                {
+                    optionsBuilder.UseSqlServer(settings.SqlServerConnectionString);
+                }
+                else
+                {
+                    optionsBuilder.UseSqlite($"Data Source={GetDbPath()}");
+                }
 
                 return new AppDbContext(optionsBuilder.Options);
             }
@@ -165,8 +175,18 @@ namespace Zimmet_Bakim_Takip.Database
         {
             services.AddDbContext<AppDbContext>(options =>
             {
-                var connectionString = $"Data Source={GetDbPath()};Mode=ReadWrite;";
-                options.UseSqlite(connectionString);
+                var settings = SharedDatabaseSettings.Instance;
+                
+                if (string.Equals(settings.DbProvider, "sqlserver", StringComparison.OrdinalIgnoreCase) 
+                    && !string.IsNullOrWhiteSpace(settings.SqlServerConnectionString))
+                {
+                    options.UseSqlServer(settings.SqlServerConnectionString);
+                }
+                else
+                {
+                    var connectionString = $"Data Source={GetDbPath()};Mode=ReadWrite;";
+                    options.UseSqlite(connectionString);
+                }
                 options.EnableSensitiveDataLogging();
                 options.EnableDetailedErrors();
             }, ServiceLifetime.Scoped);

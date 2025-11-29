@@ -4,6 +4,7 @@ using System.Diagnostics;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 using Zimmet_Bakim_Takip.Models;
+using Zimmet_Bakim_Takip.Utilities;
 
 namespace Zimmet_Bakim_Takip.Database
 {
@@ -28,8 +29,6 @@ namespace Zimmet_Bakim_Takip.Database
             if (!optionsBuilder.IsConfigured)
             {
                 Debug.WriteLine("OnConfiguring çağrıldı ve henüz yapılandırılmamış");
-                string dbPath = AppDbContextFactory.GetDbPath();
-                Debug.WriteLine($"Veritabanı yolu: {dbPath}");
                 
                 // Log seviyesini ayarlama
                 optionsBuilder
@@ -37,9 +36,21 @@ namespace Zimmet_Bakim_Takip.Database
                     .EnableDetailedErrors()
                     .LogTo(message => Debug.WriteLine(message), Microsoft.Extensions.Logging.LogLevel.Information);
                     
-                // SQLite bağlantısı
-                optionsBuilder.UseSqlite($"Data Source={dbPath}");
-                Debug.WriteLine("SQLite bağlantısı yapılandırıldı");
+                // Sağlayıcı seçimi
+                var settings = SharedDatabaseSettings.Instance;
+                if (string.Equals(settings.DbProvider, "sqlserver", StringComparison.OrdinalIgnoreCase) 
+                    && !string.IsNullOrWhiteSpace(settings.SqlServerConnectionString))
+                {
+                    optionsBuilder.UseSqlServer(settings.SqlServerConnectionString);
+                    Debug.WriteLine("SQL Server bağlantısı yapılandırıldı");
+                }
+                else
+                {
+                    string dbPath = AppDbContextFactory.GetDbPath();
+                    Debug.WriteLine($"Veritabanı yolu: {dbPath}");
+                    optionsBuilder.UseSqlite($"Data Source={dbPath}");
+                    Debug.WriteLine("SQLite bağlantısı yapılandırıldı");
+                }
             }
             base.OnConfiguring(optionsBuilder);
         }

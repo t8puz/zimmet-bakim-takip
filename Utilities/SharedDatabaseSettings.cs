@@ -11,6 +11,12 @@ namespace Zimmet_Bakim_Takip.Utilities
         private const string SETTINGS_FILE_NAME = "shared_db_settings.json";
         
         // Ayarlar
+        // Veritabanı sağlayıcısı: "sqlite" (varsayılan) veya "sqlserver"
+        public string DbProvider { get; set; } = "sqlite";
+        
+        // SQL Server bağlantı dizesi (DbProvider = "sqlserver" iken kullanılır)
+        public string SqlServerConnectionString { get; set; } = string.Empty;
+        
         public string SharedFolderPath { get; set; } = string.Empty;
         public bool UseSharedDatabase { get; set; } = false;
         public DateTime LastUpdated { get; set; } = DateTime.Now;
