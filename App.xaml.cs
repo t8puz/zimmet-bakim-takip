@@ -132,22 +132,8 @@ namespace Zimmet_Bakim_Takip
         
         private ServiceProvider ConfigureServices(IServiceCollection services)
         {
-            // Veritabanı bağlantısı
-            var settings = SharedDatabaseSettings.Instance;
-            services.AddDbContext<AppDbContext>(options =>
-            {
-                if (string.Equals(settings.DbProvider, "sqlserver", StringComparison.OrdinalIgnoreCase)
-                    && !string.IsNullOrWhiteSpace(settings.SqlServerConnectionString))
-                {
-                    options.UseSqlServer(settings.SqlServerConnectionString);
-                }
-                else
-                {
-                    options.UseSqlite($"Data Source={AppDbContextFactory.GetDbPath()};Mode=ReadWrite;");
-                }
-                options.EnableSensitiveDataLogging();
-                options.EnableDetailedErrors();
-            }, ServiceLifetime.Scoped);
+            // DbContext sağlayıcı seçimi (SQLite/SQL Server) merkezi fabrika üzerinden
+            AppDbContextFactory.ConfigureServices(services);
 
             // Loglama servisi - Singleton olarak kaydedildi
             services.AddSingleton<ILogService, LogService>();
@@ -288,15 +274,17 @@ namespace Zimmet_Bakim_Takip
                 // Sessizce devam et
             }
             
-            // Veritabanı dosyasına erişimi kontrol et
-            if (!string.Equals(SharedDatabaseSettings.Instance.DbProvider, "sqlserver", StringComparison.OrdinalIgnoreCase)
-                && !AppDbContextFactory.CheckDatabaseFileAccess())
+            // Veritabanı dosyasına erişimi kontrol et (yalnızca SQLite için anlamlı)
+            if (!string.Equals(SharedDatabaseSettings.Instance.DbProvider, "sqlserver", StringComparison.OrdinalIgnoreCase))
             {
-                MessageBox.Show("Veritabanı dosyasına erişilemiyor. Başka bir uygulama bu dosyayı kullanıyor olabilir.\n\n" +
-                              "Lütfen diğer açık uygulamaları kapatıp tekrar deneyin.", 
-                              "Veritabanı Hatası", MessageBoxButton.OK, MessageBoxImage.Error);
-                Shutdown();
-                return;
+                if (!AppDbContextFactory.CheckDatabaseFileAccess())
+                {
+                    MessageBox.Show("Veritabanı dosyasına erişilemiyor. Başka bir uygulama bu dosyayı kullanıyor olabilir.\n\n" +
+                                  "Lütfen diğer açık uygulamaları kapatıp tekrar deneyin.", 
+                                  "Veritabanı Hatası", MessageBoxButton.OK, MessageBoxImage.Error);
+                    Shutdown();
+                    return;
+                }
             }
             
             // DB Context ve servisleri oluştur
@@ -314,44 +302,57 @@ namespace Zimmet_Bakim_Takip
                 try
                 {
                     var dbContext = _serviceProvider.GetRequiredService<AppDbContext>();
+                    var settings = SharedDatabaseSettings.Instance;
 
-                    // Veritabanı dosyası var mı?
-                    bool dbFileExists = File.Exists(AppDbContextFactory.GetDbPath());
-
-                    if (!dbFileExists || string.Equals(SharedDatabaseSettings.Instance.DbProvider, "sqlserver", StringComparison.OrdinalIgnoreCase))
+                    if (string.Equals(settings.DbProvider, "sqlserver", StringComparison.OrdinalIgnoreCase))
                     {
-                        // Veritabanını oluştur ve başlangıç verilerini ekle (her iki sağlayıcı için)
-                        Debug.WriteLine("Veritabanı oluşturuluyor...");
+                        Debug.WriteLine("SQL Server için EnsureCreated çağrılıyor...");
                         dbContext.Database.EnsureCreated();
-
                         try
                         {
-                            // Seed işlemi senkron beklenir
                             DbInitializer.InitializeAsync(dbContext).GetAwaiter().GetResult();
-                            Debug.WriteLine("Veritabanı başarıyla başlatıldı ve seed edildi.");
                         }
                         catch (Exception ex)
                         {
-                            Debug.WriteLine($"HATA: Veritabanı başlatılamadı: {ex.Message}");
-                            if (ex.InnerException != null)
-                            {
-                                Debug.WriteLine($"HATA: İç hata: {ex.InnerException.Message}");
-                            }
-                            
-                            Dispatcher.Invoke(() => {
-                                MessageBox.Show($"Veritabanı başlatılamadı: {ex.Message}", "Veritabanı Hatası", MessageBoxButton.OK, MessageBoxImage.Error);
-                            });
+                            Debug.WriteLine($"HATA: SQL Server seed sırasında hata: {ex.Message}");
                         }
                     }
                     else
                     {
-                        // Veritabanı mevcut, eksik sütunları güncelle
-                        if (!string.Equals(SharedDatabaseSettings.Instance.DbProvider, "sqlserver", StringComparison.OrdinalIgnoreCase))
+                        // SQLite: dosya tabanlı kontrol
+                        bool dbFileExists = File.Exists(AppDbContextFactory.GetDbPath());
+
+                        if (!dbFileExists)
                         {
+                            Debug.WriteLine("SQLite veritabanı oluşturuluyor...");
+                            dbContext.Database.EnsureCreated();
+
+                            try
+                            {
+                                // Seed işlemi senkron beklenir
+                                DbInitializer.InitializeAsync(dbContext).GetAwaiter().GetResult();
+                                Debug.WriteLine("SQLite veritabanı başlatıldı ve seed edildi.");
+                            }
+                            catch (Exception ex)
+                            {
+                                Debug.WriteLine($"HATA: Veritabanı başlatılamadı: {ex.Message}");
+                                if (ex.InnerException != null)
+                                {
+                                    Debug.WriteLine($"HATA: İç hata: {ex.InnerException.Message}");
+                                }
+                                
+                                Dispatcher.Invoke(() => {
+                                    MessageBox.Show($"Veritabanı başlatılamadı: {ex.Message}", "Veritabanı Hatası", MessageBoxButton.OK, MessageBoxImage.Error);
+                                });
+                            }
+                        }
+                        else
+                        {
+                            // Veritabanı mevcut, eksik sütunları güncelle (yalnızca SQLite için)
                             var connectionString = dbContext.Database.GetConnectionString();
                             if (!string.IsNullOrEmpty(connectionString))
                             {
-                                // Sadece SQLite için manuel güncelleyici
+                                // Veritabanı güncelleme işlemini çağır
                                 DatabaseUpdater.UpdateDatabase(connectionString);
                             }
                         }

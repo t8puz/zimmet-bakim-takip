@@ -184,10 +184,9 @@ namespace Zimmet_Bakim_Takip.Database
                 }
                 else
                 {
-                    var connectionString = $"Data Source={GetDbPath()};Mode=ReadWrite;";
+                    var connectionString = $"Data Source={GetDbPath()}";
                     options.UseSqlite(connectionString);
                 }
-                options.EnableSensitiveDataLogging();
                 options.EnableDetailedErrors();
             }, ServiceLifetime.Scoped);
         }
