@@ -32,8 +32,19 @@
             
             <TextBlock Text="Dashboard" FontSize="22" FontWeight="SemiBold" Margin="0,0,0,15" Foreground="{DynamicResource PrimaryTextBrush}" Grid.Column="1" VerticalAlignment="Center"/>
             
-            <!-- Örnek Veri Butonu -->
-            <Button x:Name="btnGenerateSampleData" Content="Örnek Veri Oluştur" Grid.Column="2" Margin="0,0,0,15" 
+            <!-- Excel Raporu + Örnek Veri Butonları -->
+            <StackPanel Grid.Column="2" Orientation="Horizontal" Margin="0,0,0,15">
+            <Button x:Name="btnExportExcel" Content="Excel Raporu" Margin="0,0,10,0"
+                    ToolTip="Cihaz, personel, zimmet, bakım ve hatırlatma listelerini Excel dosyasına aktarır"
+                    Background="{DynamicResource SuccessBrush}" Foreground="White"
+                    BorderThickness="0" Padding="12,5" Click="btnExportExcel_Click">
+                <Button.Resources>
+                    <Style TargetType="Border">
+                        <Setter Property="CornerRadius" Value="5"/>
+                    </Style>
+                </Button.Resources>
+            </Button>
+            <Button x:Name="btnGenerateSampleData" Content="Örnek Veri Oluştur" 
                     Background="{DynamicResource PrimaryBrush}" Foreground="{DynamicResource PrimaryTextBrush}"
                     BorderThickness="0" Padding="10,5" Click="btnGenerateSampleData_Click">
                 <Button.Resources>
@@ -42,6 +53,7 @@
                     </Style>
                 </Button.Resources>
             </Button>
+            </StackPanel>
         </Grid>
 
         <!-- İstatistik Kartları -->
@@ -98,7 +110,7 @@
                              FontSize="24" Foreground="{DynamicResource ErrorBrush}" HorizontalAlignment="Center"/>
                     <TextBlock x:Name="UpcomingMaintenanceText" Text="0" 
                              FontSize="36" FontWeight="Bold" HorizontalAlignment="Center" Foreground="{DynamicResource ErrorBrush}"/>
-                    <TextBlock Text="Yaklaşan Bakım" FontSize="14" HorizontalAlignment="Center" Margin="0,5,0,0" Foreground="{DynamicResource SecondaryTextBrush}"/>
+                    <TextBlock x:Name="ReminderCardLabel" Text="Hatırlatma" FontSize="14" HorizontalAlignment="Center" Margin="0,5,0,0" Foreground="{DynamicResource SecondaryTextBrush}"/>
                 </StackPanel>
             </Border>
         </WrapPanel>
@@ -139,29 +151,55 @@
                 </DockPanel>
             </Border>
 
-            <!-- Yaklaşan Bakımlar -->
+            <!-- Hatırlatmalar: gecikmiş / yaklaşan bakım, biten / bitmek üzere garanti -->
             <Border Background="{DynamicResource CardBackgroundBrush}" CornerRadius="8" Padding="15" Margin="5,0,0,0" Grid.Column="1">
                 <Border.Effect>
                     <DropShadowEffect BlurRadius="8" ShadowDepth="1" Opacity="0.15"/>
                 </Border.Effect>
                 <DockPanel>
-                    <TextBlock Text="Yaklaşan Bakımlar" DockPanel.Dock="Top" 
-                             FontSize="18" FontWeight="SemiBold" Margin="0,0,0,15" Foreground="{DynamicResource PrimaryTextBrush}"/>
-                    <ListView x:Name="UpcomingMaintenanceList" BorderThickness="0" Background="Transparent">
+                    <StackPanel DockPanel.Dock="Top" Margin="0,0,0,15">
+                        <TextBlock Text="Hatırlatmalar" FontSize="18" FontWeight="SemiBold" Foreground="{DynamicResource PrimaryTextBrush}"/>
+                        <TextBlock Text="Bakım ve garanti, önümüzdeki 30 gün • ayrıntı için çift tıklayın" FontSize="11"
+                                   Foreground="{DynamicResource TertiaryTextBrush}" Margin="0,2,0,0"/>
+                    </StackPanel>
+                    <TextBlock x:Name="NoRemindersText" DockPanel.Dock="Top" Visibility="Collapsed"
+                               Text="Yaklaşan bakım veya garanti bitişi yok." Foreground="{DynamicResource TertiaryTextBrush}"/>
+                    <ListView x:Name="RemindersList" BorderThickness="0" Background="Transparent"
+                              MouseDoubleClick="RemindersList_MouseDoubleClick">
                         <ListView.ItemTemplate>
                             <DataTemplate>
                                 <Grid Margin="0,5">
                                     <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="Auto"/>
                                         <ColumnDefinition Width="*"/>
                                         <ColumnDefinition Width="Auto"/>
                                     </Grid.ColumnDefinitions>
-                                    <StackPanel Grid.Column="0">
-                                        <TextBlock Text="{Binding DeviceName}" FontWeight="SemiBold" Foreground="{DynamicResource PrimaryTextBrush}"/>
-                                        <TextBlock Text="{Binding MaintenanceType}" Foreground="{DynamicResource TertiaryTextBrush}"/>
+                                    <Border x:Name="Badge" CornerRadius="4" Padding="6,2" Margin="0,0,10,0"
+                                            VerticalAlignment="Center" MinWidth="110" Background="{DynamicResource InfoBrush}">
+                                        <TextBlock Text="{Binding Baslik}" Foreground="White" FontSize="11" FontWeight="SemiBold"
+                                                   HorizontalAlignment="Center"/>
+                                    </Border>
+                                    <StackPanel Grid.Column="1">
+                                        <TextBlock Text="{Binding DeviceName}" FontWeight="SemiBold" Foreground="{DynamicResource PrimaryTextBrush}"
+                                                   TextTrimming="CharacterEllipsis"/>
+                                        <TextBlock Text="{Binding Detay}" Foreground="{DynamicResource TertiaryTextBrush}" FontSize="12"
+                                                   TextTrimming="CharacterEllipsis"/>
                                     </StackPanel>
-                                    <TextBlock Grid.Column="1" Text="{Binding Date}" 
-                                             Foreground="{DynamicResource TertiaryTextBrush}" VerticalAlignment="Center"/>
+                                    <StackPanel Grid.Column="2" VerticalAlignment="Center" Margin="10,0,0,0">
+                                        <TextBlock Text="{Binding TarihMetni}" Foreground="{DynamicResource SecondaryTextBrush}" HorizontalAlignment="Right"/>
+                                        <TextBlock x:Name="Remaining" Text="{Binding KalanMetni}" FontSize="11"
+                                                   Foreground="{DynamicResource TertiaryTextBrush}" HorizontalAlignment="Right"/>
+                                    </StackPanel>
                                 </Grid>
+                                <DataTemplate.Triggers>
+                                    <DataTrigger Binding="{Binding Onem}" Value="Error">
+                                        <Setter TargetName="Badge" Property="Background" Value="{DynamicResource ErrorBrush}"/>
+                                        <Setter TargetName="Remaining" Property="Foreground" Value="{DynamicResource ErrorBrush}"/>
+                                    </DataTrigger>
+                                    <DataTrigger Binding="{Binding Onem}" Value="Warning">
+                                        <Setter TargetName="Badge" Property="Background" Value="{DynamicResource WarningBrush}"/>
+                                    </DataTrigger>
+                                </DataTemplate.Triggers>
                             </DataTemplate>
                         </ListView.ItemTemplate>
                     </ListView>

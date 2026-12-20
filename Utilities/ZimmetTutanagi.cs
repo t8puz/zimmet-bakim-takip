@@ -171,7 +171,7 @@ namespace Zimmet_Bakim_Takip.Utilities
 
         private static Table InfoTable(params (string Label, string? Value)[] rows)
         {
-            var table = new Table { CellSpacing = 0, BorderBrush = Line, BorderThickness = new Thickness(1, 1, 0, 0), Margin = new Thickness(0, 0, 0, 4) };
+            var table = new Table { CellSpacing = 0, BorderBrush = Line, BorderThickness = new Thickness(1), Margin = new Thickness(0, 0, 0, 4) };
             table.Columns.Add(new TableColumn { Width = new GridLength(2, GridUnitType.Star) });
             table.Columns.Add(new TableColumn { Width = new GridLength(5, GridUnitType.Star) });
             var group = new TableRowGroup();
@@ -191,7 +191,9 @@ namespace Zimmet_Bakim_Takip.Utilities
             {
                 Padding = new Thickness(8, 5, 8, 5),
                 BorderBrush = Line,
-                BorderThickness = new Thickness(0, 0, 1, 1),
+                // Her hücre dört kenarını, tablo da dış çerçevesini çizer: her çizgi iki katmanlı olur,
+                // PDF'e yazdırmada ince tek çizgilerin yuvarlanıp kaybolması böylece önlenir.
+                BorderThickness = new Thickness(1),
                 Background = background,
                 FontWeight = weight
             };
@@ -227,7 +229,7 @@ namespace Zimmet_Bakim_Takip.Utilities
             string.Join(separator, values.Where(v => !string.IsNullOrWhiteSpace(v)).Select(v => v!.Trim()));
 
         /// <summary>
-        /// Giriş ekranında kaydedilen firma bilgileri (Belgeler\ZimmetBakimTakip\company_info.json).
+        /// Ayarlar > Firma Bilgileri bölümünde kaydedilen firma bilgileri (Belgeler\ZimmetBakimTakip\company_info.json).
         /// </summary>
         private sealed class CompanyHeader
         {
@@ -255,19 +257,7 @@ namespace Zimmet_Bakim_Takip.Utilities
                         result.Contact = JoinNonEmpty("  •  ", Get("Phone"), Get("Contact"), Get("Website"));
                     }
 
-                    string? logoPath = Directory.Exists(folder)
-                        ? Directory.GetFiles(folder, "company_logo.*").FirstOrDefault()
-                        : null;
-                    if (logoPath != null)
-                    {
-                        var bmp = new BitmapImage();
-                        bmp.BeginInit();
-                        bmp.CacheOption = BitmapCacheOption.OnLoad; // dosyayı kilitli bırakma
-                        bmp.UriSource = new Uri(logoPath);
-                        bmp.EndInit();
-                        bmp.Freeze();
-                        result.Logo = bmp;
-                    }
+                    result.Logo = CompanyLogo.Load();
                 }
                 catch
                 {

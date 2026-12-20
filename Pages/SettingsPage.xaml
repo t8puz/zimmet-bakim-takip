@@ -58,7 +58,34 @@
                             <TextBlock Text="İletişim Bilgisi" Foreground="{DynamicResource PrimaryTextBrush}" FontSize="14" VerticalAlignment="Center"/>
                             <TextBox Grid.Column="1" x:Name="CompanyContactTextBox" Style="{DynamicResource DarkTextBoxStyle}" VerticalContentAlignment="Center"/>
                         </Grid>
-                        
+
+                        <!-- Firma Logosu (zimmet tutanağında kullanılır) -->
+                        <Grid Margin="0,0,0,15">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="200"/>
+                                <ColumnDefinition Width="Auto"/>
+                                <ColumnDefinition Width="*"/>
+                            </Grid.ColumnDefinitions>
+
+                            <StackPanel VerticalAlignment="Center">
+                                <TextBlock Text="Firma Logosu" Foreground="{DynamicResource PrimaryTextBrush}" FontSize="14"/>
+                                <TextBlock Text="Zimmet tutanağında görünür" Foreground="{DynamicResource TertiaryTextBrush}" FontSize="11" Margin="0,2,0,0"/>
+                            </StackPanel>
+                            <Border Grid.Column="1" Width="64" Height="64" CornerRadius="8" Background="White" Margin="0,0,15,0">
+                                <Grid>
+                                    <Image x:Name="CompanyLogoImage" Stretch="Uniform" Margin="4"/>
+                                    <TextBlock x:Name="NoLogoText" Text="Logo yok" FontSize="11" Foreground="Gray"
+                                               HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                </Grid>
+                            </Border>
+                            <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center">
+                                <Button Content="Logo Seç..." Width="110" Height="34" Click="SelectCompanyLogo_Click"
+                                        Background="{DynamicResource PrimaryBrush}" Foreground="White" BorderThickness="0"/>
+                                <Button x:Name="RemoveLogoButton" Content="Kaldır" Width="80" Height="34" Margin="10,0,0,0" Click="RemoveCompanyLogo_Click"
+                                        Background="{DynamicResource SidebarBackgroundBrush}" Foreground="{DynamicResource PrimaryTextBrush}" BorderThickness="0"/>
+                            </StackPanel>
+                        </Grid>
+
                         <!-- Firma Bilgilerini Kaydet Butonu -->
                         <Button Content="Firma Bilgilerini Kaydet" x:Name="SaveCompanyInfoButton"
                                Height="40" Background="{DynamicResource SuccessBrush}" Foreground="White" 

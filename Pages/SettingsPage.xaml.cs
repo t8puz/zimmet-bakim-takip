@@ -686,6 +686,8 @@ namespace Zimmet_Bakim_Takip.Pages
                 CompanyNameTextBox.Text = _companyInfo.CompanyName;
                 CompanyAddressTextBox.Text = _companyInfo.Address;
                 CompanyContactTextBox.Text = _companyInfo.Contact;
+
+                RefreshCompanyLogoPreview();
             }
             catch (Exception ex)
             {
@@ -742,6 +744,51 @@ namespace Zimmet_Bakim_Takip.Pages
             }
         }
         
+        private void RefreshCompanyLogoPreview()
+        {
+            var logo = CompanyLogo.Load();
+            CompanyLogoImage.Source = logo;
+            NoLogoText.Visibility = logo == null ? Visibility.Visible : Visibility.Collapsed;
+            RemoveLogoButton.IsEnabled = logo != null;
+        }
+
+        private void SelectCompanyLogo_Click(object sender, RoutedEventArgs e)
+        {
+            var dialog = new Microsoft.Win32.OpenFileDialog
+            {
+                Title = "Firma Logosu Seç",
+                Filter = CompanyLogo.FileDialogFilter
+            };
+            if (dialog.ShowDialog() != true) return;
+
+            try
+            {
+                CompanyLogo.Set(dialog.FileName);
+                RefreshCompanyLogoPreview();
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show($"Logo kaydedilemedi: {ex.Message}", "Hata", MessageBoxButton.OK, MessageBoxImage.Error);
+            }
+        }
+
+        private void RemoveCompanyLogo_Click(object sender, RoutedEventArgs e)
+        {
+            if (MessageBox.Show("Firma logosu kaldırılsın mı? Zimmet tutanaklarında logo görünmeyecek.",
+                    "Logoyu Kaldır", MessageBoxButton.YesNo, MessageBoxImage.Question) != MessageBoxResult.Yes)
+                return;
+
+            try
+            {
+                CompanyLogo.Remove();
+                RefreshCompanyLogoPreview();
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show($"Logo kaldırılamadı: {ex.Message}", "Hata", MessageBoxButton.OK, MessageBoxImage.Error);
+            }
+        }
+
         // Firma bilgilerini dosyaya kaydetme
         private void SaveCompanyInfoToFile()
         {
