@@ -222,6 +222,29 @@ namespace Zimmet_Bakim_Takip.Pages
         }
 
         // Cihazın zimmet ve bakım geçmişini göster
+        private void DeviceLabelButton_Click(object sender, RoutedEventArgs e)
+        {
+            if (isLoading) return;
+
+            if (sender is Button button && button.Tag is int deviceId)
+            {
+                var device = allDevices.FirstOrDefault(d => d.Id == deviceId);
+                if (device == null) return;
+                new Dialogs.DeviceLabelWindow(new[] { device }) { Owner = Window.GetWindow(this) }.ShowDialog();
+            }
+        }
+
+        private void PrintAllLabelsButton_Click(object sender, RoutedEventArgs e)
+        {
+            if (isLoading) return;
+            if (filteredDevices.Count == 0)
+            {
+                MessageBox.Show("Etiket basılacak cihaz yok.", "Etiketler", MessageBoxButton.OK, MessageBoxImage.Information);
+                return;
+            }
+            new Dialogs.DeviceLabelWindow(filteredDevices.OrderBy(d => d.Name).ToList()) { Owner = Window.GetWindow(this) }.ShowDialog();
+        }
+
         private void DeviceHistoryButton_Click(object sender, RoutedEventArgs e)
         {
             if (isLoading) return;

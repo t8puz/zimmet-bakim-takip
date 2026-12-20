@@ -377,7 +377,14 @@ namespace Zimmet_Bakim_Takip
                 
                 Debug.WriteLine("Servisler başarıyla başlatıldı.");
                 
-                // Doğrudan ana pencereyi göster (giriş ekranını atla)
+                // Önce giriş: başarılı giriş olmadan ana pencere açılmaz
+                if (new Dialogs.SecureLoginWindow(LastLogin.Load()).ShowDialog() != true)
+                {
+                    Shutdown();
+                    return;
+                }
+                LastLogin.Save(Session.CurrentUser!.Username);
+
                 var mainWindow = new MainWindow();
                 this.MainWindow = mainWindow;
                 ShutdownMode = ShutdownMode.OnMainWindowClose;

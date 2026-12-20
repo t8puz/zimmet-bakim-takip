@@ -72,6 +72,26 @@ namespace Zimmet_Bakim_Takip.Utilities
             File.Move(temp, target);
         }
 
+        /// <summary>Ayarlar > Firma Bilgileri'nde kayıtlı firma adı (company_info.json); yoksa null.</summary>
+        public static string? CompanyName()
+        {
+            try
+            {
+                string path = Path.Combine(Folder, "company_info.json");
+                if (!File.Exists(path)) return null;
+                using var json = System.Text.Json.JsonDocument.Parse(File.ReadAllText(path));
+                return json.RootElement.TryGetProperty("CompanyName", out var v) &&
+                       v.ValueKind == System.Text.Json.JsonValueKind.String &&
+                       !string.IsNullOrWhiteSpace(v.GetString())
+                    ? v.GetString()!.Trim()
+                    : null;
+            }
+            catch
+            {
+                return null;
+            }
+        }
+
         public static void Remove()
         {
             if (!Directory.Exists(Folder)) return;

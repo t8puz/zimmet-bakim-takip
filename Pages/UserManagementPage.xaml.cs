@@ -153,9 +153,18 @@ namespace Zimmet_Bakim_Takip.Pages
             try
             {
                 // Eğer bu kişi oturum açmış kullanıcı ise (kendinizi silemezsiniz)
-                if (LoginWindow.CurrentUser != null && LoginWindow.CurrentUser.Id == user.Id)
+                if (Session.CurrentUser != null && Session.CurrentUser.Id == user.Id)
                 {
                     MessageBox.Show("Kendinizi silemezsiniz!", "İşlem Engellendi", MessageBoxButton.OK, MessageBoxImage.Warning);
+                    return;
+                }
+
+                // Giriş yapabilen son hesap silinirse kimse uygulamaya giremez
+                bool canLogIn = user.IsActive && Session.IsAllowed(user);
+                if (canLogIn && _users.Count(u => u.Id != user.Id && u.IsActive && Session.IsAllowed(u)) == 0)
+                {
+                    MessageBox.Show("Bu, uygulamaya giriş yapabilen son yönetici hesabı; silinemez.",
+                        "İşlem Engellendi", MessageBoxButton.OK, MessageBoxImage.Warning);
                     return;
                 }
                 

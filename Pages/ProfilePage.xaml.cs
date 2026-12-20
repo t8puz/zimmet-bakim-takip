@@ -3,6 +3,8 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Media.Imaging;
 using Zimmet_Bakim_Takip.Models;
+using Zimmet_Bakim_Takip.Services;
+using Zimmet_Bakim_Takip.Dialogs;
 using System.IO;
 using System.Text.Json;
 using Microsoft.Win32;
@@ -43,17 +45,20 @@ namespace Zimmet_Bakim_Takip.Pages
         {
             try
             {
-                // Varsayılan sistem kullanıcısı bilgilerini yükle
-                FirstNameTextBox.Text = "Sistem";
-                LastNameTextBox.Text = "Kullanıcısı";
-                UsernameTextBox.Text = "admin";
-            
-                // Kullanıcı adının baş harflerini al
-                string initials = GetUserInitials("Sistem", "Kullanıcısı");
-                UserInitialsText.Text = initials;
-            
-                // Rol bilgisi
-                UserRoleText.Text = "Yönetici";
+                // Oturum açmış kullanıcının bilgileri
+                _currentUser = Session.CurrentUser;
+                if (_currentUser == null) return;
+
+                FirstNameTextBox.Text = _currentUser.FirstName;
+                LastNameTextBox.Text = _currentUser.LastName;
+                UsernameTextBox.Text = _currentUser.Username;
+                UsernameTextBox.IsReadOnly = true; // kullanıcı adı yalnızca Kullanıcı Yönetimi'nden değişir
+
+                UserInitialsText.Text = GetUserInitials(_currentUser.FirstName, _currentUser.LastName);
+                UserRoleText.Text = Session.RoleDisplayName(_currentUser.Role);
+                LastLoginText.Text = _currentUser.LastLoginAt.HasValue
+                    ? $"Son giriş: {_currentUser.LastLoginAt.Value:dd.MM.yyyy HH:mm}"
+                    : string.Empty;
             }
             catch (Exception ex)
             {
@@ -133,7 +138,7 @@ namespace Zimmet_Bakim_Takip.Pages
                 : companyName.ToUpper() + "A";
         }
         
-        private void SaveButton_Click(object sender, RoutedEventArgs e)
+        private async void SaveButton_Click(object sender, RoutedEventArgs e)
         {
             try
             {
@@ -148,7 +153,20 @@ namespace Zimmet_Bakim_Takip.Pages
                     return;
                 }
                 
-                // Kullanıcı bilgilerini güncelle (varsayılan kullanıcı için sadece UI güncellenir)
+                if (_currentUser == null)
+                {
+                    ShowError("Oturum bilgisi bulunamadı.");
+                    return;
+                }
+
+                // Kullanıcı bilgilerini veritabanına kaydet
+                _currentUser.FirstName = firstName;
+                _currentUser.LastName = lastName;
+                if (!await App.UserService.UpdateUserAsync(_currentUser))
+                {
+                    ShowError("Kullanıcı bilgileri kaydedilemedi.");
+                    return;
+                }
                 MessageBox.Show("Kullanıcı bilgileri güncellendi.", "Bilgi", MessageBoxButton.OK, MessageBoxImage.Information);
                 
                 // Ekrandaki bilgileri güncelle (baş harfler vb.)
@@ -322,39 +340,14 @@ namespace Zimmet_Bakim_Takip.Pages
         
         private void PasswordChangeButton_Click(object sender, RoutedEventArgs e)
         {
-            try
+            if (_currentUser == null)
             {
-                if (PasswordChangePanel == null || UserProfilePanel == null || CompanyProfilePanel == null)
-                    return;
-                    
-                // Şifre değiştirme panelini göster/gizle
-                if (PasswordChangePanel.Visibility == Visibility.Collapsed)
-                {
-                    PasswordChangePanel.Visibility = Visibility.Visible;
-                    UserProfilePanel.Visibility = Visibility.Collapsed;
-                    CompanyProfilePanel.Visibility = Visibility.Collapsed;
-                    
-                    // Formu temizle
-                    if (CurrentPasswordBox != null) CurrentPasswordBox.Clear();
-                    if (NewPasswordBox != null) NewPasswordBox.Clear();
-                    if (ConfirmPasswordBox != null) ConfirmPasswordBox.Clear();
-                    HidePasswordError();
-                    
-                    // Odağı şifre alanına ver
-                    CurrentPasswordBox?.Focus();
-                }
-                else
-                {
-                    PasswordChangePanel.Visibility = Visibility.Collapsed;
-                    UserProfilePanel.Visibility = Visibility.Visible;
-                }
+                ShowError("Oturum bilgisi bulunamadı.");
+                return;
             }
-            catch (Exception ex)
-            {
-                ShowError($"Şifre değiştirme formu açılırken hata oluştu: {ex.Message}");
-            }
+            new ChangePasswordDialog(_currentUser) { Owner = Window.GetWindow(this) }.ShowDialog();
         }
-        
+
         private async void SavePasswordButton_Click(object sender, RoutedEventArgs e)
         {
             try
@@ -376,9 +369,10 @@ namespace Zimmet_Bakim_Takip.Pages
                 }
                 
                 // Şifre uzunluğu kontrolü
-                if (newPassword.Length < 6)
+                string? problem = Session.ValidateNewPassword(_currentUser.Username, newPassword);
+                if (problem != null)
                 {
-                    ShowPasswordError("Yeni şifre en az 6 karakter olmalıdır.");
+                    ShowPasswordError(problem);
                     return;
                 }
                 

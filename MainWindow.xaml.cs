@@ -13,6 +13,7 @@ using System.Diagnostics;
 using System.IO;
 using System.Windows.Media.Imaging;
 using Zimmet_Bakim_Takip.Utilities;
+using Zimmet_Bakim_Takip.Services;
 
 namespace Zimmet_Bakim_Takip
 {
@@ -72,7 +73,7 @@ namespace Zimmet_Bakim_Takip
                 if (exitButton != null)
                 {
                     exitButton.Content = "Çıkış";
-                    exitButton.ToolTip = "Uygulamayı kapat";
+                    exitButton.ToolTip = "Oturumu kapat";
                 }
             }
             catch (Exception ex)
@@ -166,9 +167,9 @@ namespace Zimmet_Bakim_Takip
         {
             try
             {
-                // Varsayılan kullanıcı bilgileri
-                UserFullName = "Sistem Kullanıcısı";
-                UserRole = "Yönetici";
+                var user = Session.CurrentUser;
+                UserFullName = user != null ? Session.DisplayName(user) : "Sistem Kullanıcısı";
+                UserRole = user != null ? Session.RoleDisplayName(user.Role) : "Yönetici";
                 
                 // Kullanıcı bilgilerini UI'da göster
                 UserFullNameText.Text = UserFullName;
@@ -310,11 +311,6 @@ namespace Zimmet_Bakim_Takip
             }
         }
 
-        private void ExitButton_Click(object sender, RoutedEventArgs e)
-        {
-            // Doğrudan uygulamayı kapat
-            Application.Current.Shutdown();
-        }
 
         // Pencere kontrol butonları için olay işleyicileri
         private void MinimizeButton_Click(object sender, RoutedEventArgs e)
@@ -382,9 +378,28 @@ namespace Zimmet_Bakim_Takip
             MessageBox.Show("Bakım sayfası yakında eklenecek.");
         }
 
-        private void Exit_Click(object sender, RoutedEventArgs e)
+        // Çıkış: oturumu kapatır ve giriş ekranına döner; giriş penceresi kapatılırsa uygulama kapanır
+        private void ExitButton_Click(object sender, RoutedEventArgs e)
         {
-            Application.Current.Shutdown();
+            var answer = MessageBox.Show("Oturumu kapatmak istiyor musunuz?", "Çıkış",
+                MessageBoxButton.YesNo, MessageBoxImage.Question);
+            if (answer != MessageBoxResult.Yes) return;
+
+            string? lastUser = Session.CurrentUser?.Username;
+            Session.End();
+            Hide();
+
+            if (new Dialogs.SecureLoginWindow(lastUser).ShowDialog() == true)
+            {
+                LastLogin.Save(Session.CurrentUser!.Username);
+                LoadUserInfo();
+                Show();
+                Activate();
+            }
+            else
+            {
+                Application.Current.Shutdown();
+            }
         }
     }
 }
