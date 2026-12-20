@@ -36,6 +36,7 @@ namespace Zimmet_Bakim_Takip.Converters
                 
                 case "arızalı":
                 case "damaged":
+                case "hasarlı":
                 case "iptal edildi":
                     return Application.Current.Resources["ErrorBrush"];
                 

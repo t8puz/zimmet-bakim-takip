@@ -46,8 +46,71 @@ namespace Zimmet_Bakim_Takip
                         Debug.WriteLine("DatabaseUpdater: Assignments tablosu bulunamadı!");
                     }
                     
-                    // Diğer güncellemeler buraya eklenebilir
-                    
+                    // Maintenances tablosu: eski veritabanlarında EnsureCreated sonradan eklenen
+                    // tabloları oluşturmadığı için eksik kalabiliyor (veri temizleme bu tabloyu kullanır)
+                    if (!TableExists(connection, "Maintenances") && TableExists(connection, "Devices"))
+                    {
+                        connection.Execute(@"
+                            CREATE TABLE ""Maintenances"" (
+                                ""Id"" INTEGER NOT NULL CONSTRAINT ""PK_Maintenances"" PRIMARY KEY AUTOINCREMENT,
+                                ""DeviceId"" INTEGER NOT NULL,
+                                ""MaintenanceDate"" TEXT NOT NULL,
+                                ""NextMaintenanceDate"" TEXT NULL,
+                                ""MaintenanceType"" TEXT NOT NULL,
+                                ""Status"" TEXT NOT NULL,
+                                ""Description"" TEXT NOT NULL,
+                                ""Cost"" decimal(18,2) NULL,
+                                ""Technician"" TEXT NOT NULL,
+                                ""Company"" TEXT NOT NULL,
+                                ""Department"" TEXT NOT NULL,
+                                ""Notes"" TEXT NOT NULL,
+                                ""CreatedAt"" TEXT NOT NULL,
+                                ""UpdatedAt"" TEXT NOT NULL,
+                                ""CreatedBy"" TEXT NOT NULL,
+                                ""UpdatedBy"" TEXT NOT NULL,
+                                CONSTRAINT ""FK_Maintenances_Devices_DeviceId"" FOREIGN KEY (""DeviceId"") REFERENCES ""Devices"" (""Id"") ON DELETE CASCADE
+                            );
+                            CREATE INDEX ""IX_Maintenances_DeviceId"" ON ""Maintenances"" (""DeviceId"");");
+                        Debug.WriteLine("DatabaseUpdater: Eksik Maintenances tablosu oluşturuldu.");
+                    }
+
+                    if (TableExists(connection, "Devices"))
+                    {
+                        // Eski sürümlerden kalan Türkçe cihaz durumlarını standart kodlara çevir.
+                        // Uygulama durumları İngilizce kod olarak saklar, ekranda Türkçe gösterir;
+                        // karışık değerler zimmet-durum senkronunu ve filtreleri bozuyordu.
+                        int normalized = connection.Execute(@"
+                            UPDATE Devices SET Status = CASE Status
+                                WHEN 'Müsait'   THEN 'Available'
+                                WHEN 'Aktif'    THEN 'Available'
+                                WHEN 'Zimmetli' THEN 'Assigned'
+                                WHEN 'Bakımda'  THEN 'InMaintenance'
+                                WHEN 'Arızalı'  THEN 'Damaged'
+                                WHEN 'Emekli'   THEN 'Retired'
+                                ELSE Status END
+                            WHERE Status IN ('Müsait','Aktif','Zimmetli','Bakımda','Arızalı','Emekli')");
+                        if (normalized > 0)
+                        {
+                            Debug.WriteLine($"DatabaseUpdater: {normalized} cihaz durumu standart koda çevrildi.");
+                        }
+
+                        // Müsait/Zimmetli durumlarını aktif zimmet kayıtlarıyla eşitle
+                        if (TableExists(connection, "Assignments"))
+                        {
+                            connection.Execute(@"
+                                UPDATE Devices SET Status = CASE
+                                    WHEN EXISTS (SELECT 1 FROM Assignments a WHERE a.DeviceId = Devices.Id AND a.Status = 'Aktif')
+                                    THEN 'Assigned' ELSE 'Available' END
+                                WHERE Status IN ('Available','Assigned')");
+                        }
+                    }
+
+                    // Boş e-postalar benzersiz indeksle çakışmasın diye NULL olarak saklanır
+                    if (TableExists(connection, "Personnel"))
+                    {
+                        connection.Execute("UPDATE Personnel SET Email = NULL WHERE Email IS NOT NULL AND TRIM(Email) = ''");
+                    }
+
                     Debug.WriteLine("DatabaseUpdater: Veritabanı güncellemesi tamamlandı.");
                 }
             }

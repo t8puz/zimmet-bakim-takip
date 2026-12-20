@@ -36,12 +36,12 @@ namespace Zimmet_Bakim_Takip.Pages
             await LoadPersonnel();
         }
         
-        private void NavigationService_Navigated(object sender, NavigationEventArgs e)
+        private async void NavigationService_Navigated(object sender, NavigationEventArgs e)
         {
             // Sayfaya tekrar dönüldüğünde personel listesini güncelle
             if (e.Content == this)
             {
-                LoadPersonnel();
+                await LoadPersonnel();
             }
         }
 

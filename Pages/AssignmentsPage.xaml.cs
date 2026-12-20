@@ -138,6 +138,12 @@ namespace Zimmet_Bakim_Takip.Pages
                     
                     MessageBox.Show("Zimmet başarıyla eklendi.", "Başarılı", MessageBoxButton.OK, MessageBoxImage.Information);
                 }
+                catch (InvalidOperationException ex)
+                {
+                    // İş kuralı ihlali (ör. cihaz zaten zimmetli)
+                    MessageBox.Show(ex.Message, "Uyarı", MessageBoxButton.OK, MessageBoxImage.Warning);
+                    await LoadAssignmentsAsync();
+                }
                 catch (Exception ex)
                 {
                     MessageBox.Show($"Zimmet eklenirken bir hata oluştu: {ex.Message}", "Hata", MessageBoxButton.OK, MessageBoxImage.Error);
@@ -194,9 +200,16 @@ namespace Zimmet_Bakim_Takip.Pages
                     
                     MessageBox.Show("Zimmet başarıyla güncellendi.", "Başarılı", MessageBoxButton.OK, MessageBoxImage.Information);
                 }
+                catch (InvalidOperationException ex)
+                {
+                    // İş kuralı ihlali (ör. cihaz zaten zimmetli)
+                    MessageBox.Show(ex.Message, "Uyarı", MessageBoxButton.OK, MessageBoxImage.Warning);
+                    await LoadAssignmentsAsync();
+                }
                 catch (Exception ex)
                 {
                     MessageBox.Show($"Zimmet güncellenirken bir hata oluştu: {ex.Message}", "Hata", MessageBoxButton.OK, MessageBoxImage.Error);
+                    await LoadAssignmentsAsync();
                 }
             }
         }

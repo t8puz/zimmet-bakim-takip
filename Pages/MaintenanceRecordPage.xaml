@@ -208,7 +208,7 @@
                 <DataGridTextColumn Header="Bakım Tipi" Binding="{Binding MaintenanceType}" Width="120"/>
                 <DataGridTextColumn Header="Teknisyen" Binding="{Binding TechnicianName}" Width="150"/>
                 <DataGridTextColumn Header="Durum" Binding="{Binding Status}" Width="100"/>
-                <DataGridTextColumn Header="Maliyet" Binding="{Binding Cost, StringFormat=\{0:C2\} ₺}" Width="100"/>
+                <DataGridTextColumn Header="Maliyet" Binding="{Binding Cost, StringFormat=\{0:N2\} ₺}" Width="100"/>
                 <DataGridTextColumn Header="Açıklama" Binding="{Binding Description}" Width="*"/>
             </DataGrid.Columns>
         </DataGrid>

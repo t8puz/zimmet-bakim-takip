@@ -31,16 +31,16 @@ namespace Zimmet_Bakim_Takip
             CurrentUser = null;
             
             // ENTER tuşu ile giriş yapma
-            UsernameTextBox.KeyDown += (s, e) => { if (e.Key == Key.Return) AttemptLogin(); };
-            PasswordBox.KeyDown += (s, e) => { if (e.Key == Key.Return) AttemptLogin(); };
+            UsernameTextBox.KeyDown += async (s, e) => { if (e.Key == Key.Return) await AttemptLogin(); };
+            PasswordBox.KeyDown += async (s, e) => { if (e.Key == Key.Return) await AttemptLogin(); };
             
             // Kayıt formunda Enter ile kayıt olma
-            FirstNameTextBox.KeyDown += (s, e) => { if (e.Key == Key.Return) AttemptRegister(); };
-            LastNameTextBox.KeyDown += (s, e) => { if (e.Key == Key.Return) AttemptRegister(); };
-            EmailTextBox.KeyDown += (s, e) => { if (e.Key == Key.Return) AttemptRegister(); };
-            RegisterUsernameTextBox.KeyDown += (s, e) => { if (e.Key == Key.Return) AttemptRegister(); };
-            RegisterPasswordBox.KeyDown += (s, e) => { if (e.Key == Key.Return) AttemptRegister(); };
-            ConfirmPasswordBox.KeyDown += (s, e) => { if (e.Key == Key.Return) AttemptRegister(); };
+            FirstNameTextBox.KeyDown += async (s, e) => { if (e.Key == Key.Return) await AttemptRegister(); };
+            LastNameTextBox.KeyDown += async (s, e) => { if (e.Key == Key.Return) await AttemptRegister(); };
+            EmailTextBox.KeyDown += async (s, e) => { if (e.Key == Key.Return) await AttemptRegister(); };
+            RegisterUsernameTextBox.KeyDown += async (s, e) => { if (e.Key == Key.Return) await AttemptRegister(); };
+            RegisterPasswordBox.KeyDown += async (s, e) => { if (e.Key == Key.Return) await AttemptRegister(); };
+            ConfirmPasswordBox.KeyDown += async (s, e) => { if (e.Key == Key.Return) await AttemptRegister(); };
             
             // Firma bilgileri sayfasında Enter ile kayıt
             CompanyNameTextBox.KeyDown += (s, e) => { if (e.Key == Key.Return) SaveCompanyInfo(); };

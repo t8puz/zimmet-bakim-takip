@@ -37,6 +37,7 @@ namespace Zimmet_Bakim_Takip.Converters
                 
                 case "arızalı":
                 case "damaged":
+                case "hasarlı":
                 case "iptal edildi":
                     return new SolidColorBrush(Color.FromRgb(244, 67, 54)); // Kırmızı - #F44336
                 

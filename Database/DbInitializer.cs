@@ -185,10 +185,10 @@ namespace Zimmet_Bakim_Takip.Database
                 }
                 
                 // Bakım (Maintenance) tablosuna departman sütunu ekle
-                if (!CheckColumnExists(connection, "Maintenance", "Department"))
+                if (!CheckColumnExists(connection, "Maintenances", "Department"))
                 {
-                    connection.Execute("ALTER TABLE Maintenance ADD COLUMN Department TEXT");
-                    Debug.WriteLine("Maintenance tablosuna Department sütunu eklendi.");
+                    connection.Execute("ALTER TABLE Maintenances ADD COLUMN Department TEXT");
+                    Debug.WriteLine("Maintenances tablosuna Department sütunu eklendi.");
                 }
                 
                 // Zimmet (Assignments) tablosuna Description sütunu ekle

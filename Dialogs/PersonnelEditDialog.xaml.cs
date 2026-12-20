@@ -63,7 +63,7 @@ namespace Zimmet_Bakim_Takip.Dialogs
                 _personnel.LastName = txtLastName.Text.Trim();
                 _personnel.Department = txtDepartment.Text.Trim();
                 _personnel.Position = txtPosition.Text.Trim();
-                _personnel.Email = txtEmail.Text.Trim();
+                _personnel.Email = string.IsNullOrWhiteSpace(txtEmail.Text) ? null : txtEmail.Text.Trim(); // boş e-posta benzersiz indeksle çakışmasın
                 _personnel.Phone = txtPhone.Text.Trim();
                 _personnel.Address = txtAddress.Text.Trim();
                 _personnel.IsActive = chkIsActive.IsChecked ?? true;

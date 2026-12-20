@@ -130,7 +130,7 @@ namespace Zimmet_Bakim_Takip
             }
         }
         
-        private ServiceProvider ConfigureServices(IServiceCollection services)
+        private static void ConfigureServices(IServiceCollection services)
         {
             // DbContext sağlayıcı seçimi (SQLite/SQL Server) merkezi fabrika üzerinden
             AppDbContextFactory.ConfigureServices(services);
@@ -167,8 +167,6 @@ namespace Zimmet_Bakim_Takip
             */
 
             // MainWindow kaydını kaldırdık, artık doğrudan oluşturuyoruz
-            
-            return services.BuildServiceProvider();
         }
         
         // Servis özellikleri - statik erişim için
@@ -205,17 +203,27 @@ namespace Zimmet_Bakim_Takip
         protected override void OnStartup(StartupEventArgs e)
         {
             base.OnStartup(e);
-            
-            // Ana pencereyi doğrudan göster (giriş ekranını atlayarak)
-            var appMainWindow = new MainWindow();
-            appMainWindow.Show();
-            
-            // Ana pencereyi başlangıçta göster
-            this.MainWindow = appMainWindow;
-            
+
+            if (_serviceProvider == null)
+            {
+                // Yapıcıda servisler oluşturulamadıysa (hata zaten gösterildi) devam etme
+                Shutdown();
+                return;
+            }
+
+            // Ana pencere, veritabanı hazırlandıktan sonra (aşağıda) tek sefer oluşturulur.
+            // Pencere yokken uygulamanın kapanmaması için açıkça yönetiyoruz.
+            ShutdownMode = ShutdownMode.OnExplicitShutdown;
+
             // Türkçe/Türkiye kültürünü ayarla
             System.Threading.Thread.CurrentThread.CurrentCulture = new System.Globalization.CultureInfo("tr-TR");
             System.Threading.Thread.CurrentThread.CurrentUICulture = new System.Globalization.CultureInfo("tr-TR");
+
+            // WPF bağlamaları varsayılan olarak en-US biçimi kullanır ($1,100.00 gibi);
+            // tüm pencerelerde sayı/tarih biçimleri Türkçe olsun (1.100,00 ₺)
+            FrameworkElement.LanguageProperty.OverrideMetadata(
+                typeof(FrameworkElement),
+                new FrameworkPropertyMetadata(System.Windows.Markup.XmlLanguage.GetLanguage("tr-TR")));
             
             // Uygulama klasörleri oluştur
             InitializeAppFolders();
@@ -287,17 +295,9 @@ namespace Zimmet_Bakim_Takip
                 }
             }
             
-            // DB Context ve servisleri oluştur
+            // Veritabanını hazırla ve ana pencereyi aç (servis sağlayıcı yapıcıda bir kez oluşturuldu)
             try
             {
-                // Services container
-                var services = new ServiceCollection();
-                ConfigureServices(services);
-                _serviceProvider = services.BuildServiceProvider();
-
-                // Öncelikle veritabanı bağlamını oluştur (ama henüz kullanma)
-                Debug.WriteLine("DbContext başarıyla kaydedildi.");
-                
                 // Veritabanı şemasını kontrol et ve güncelle
                 try
                 {
@@ -379,6 +379,8 @@ namespace Zimmet_Bakim_Takip
                 
                 // Doğrudan ana pencereyi göster (giriş ekranını atla)
                 var mainWindow = new MainWindow();
+                this.MainWindow = mainWindow;
+                ShutdownMode = ShutdownMode.OnMainWindowClose;
                 mainWindow.Show();
             }
             catch (Exception ex)
@@ -458,18 +460,22 @@ namespace Zimmet_Bakim_Takip
                 // Uygulama kapanırken otomatik yedekleme yap
                 Debug.WriteLine("Uygulama kapanıyor, otomatik yedekleme yapılıyor...");
                 
-                // Yedekleme işlemini senkron olarak çalıştır (çünkü uygulama kapanıyor)
-                var backupTask = DataBackupService.AutoBackupAsync();
-                backupTask.Wait(); // Yedekleme tamamlanana kadar bekle
-                
-                var backupResult = backupTask.Result;
-                if (backupResult)
+                // Yedeklemeyi arka plan iş parçacığında çalıştır. Arayüz iş parçacığında .Wait() ile
+                // beklemek, async devamlar kapanmakta olan Dispatcher'a döndüğü için kilitlenmeye
+                // (uygulamanın penceresiz şekilde açık kalmasına) yol açıyordu.
+                if (_serviceProvider != null)
                 {
-                    Debug.WriteLine("Otomatik yedekleme başarılı.");
-                }
-                else
-                {
-                    Debug.WriteLine("Otomatik yedekleme başarısız oldu.");
+                    var backupTask = Task.Run(() => DataBackupService.AutoBackupAsync());
+                    if (!backupTask.Wait(TimeSpan.FromSeconds(30)))
+                    {
+                        Debug.WriteLine("Otomatik yedekleme zaman aşımına uğradı.");
+                    }
+                    else
+                    {
+                        Debug.WriteLine(backupTask.Result
+                            ? "Otomatik yedekleme başarılı."
+                            : "Otomatik yedekleme başarısız oldu.");
+                    }
                 }
             }
             catch (Exception ex)

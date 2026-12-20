@@ -33,8 +33,34 @@ namespace Zimmet_Bakim_Takip.Services
                 .FirstOrDefaultAsync(a => a.Id == id);
         }
 
+        /// <summary>
+        /// Aynı cihazın aynı anda birden fazla aktif zimmeti olamaz.
+        /// </summary>
+        private async Task EnsureDeviceNotAlreadyAssignedAsync(Assignment zimmet)
+        {
+            if (zimmet.Status != ActiveStatus) return;
+
+            var existing = await _context.Assignments
+                .AsNoTracking()
+                .Include(a => a.Personnel)
+                .FirstOrDefaultAsync(a => a.DeviceId == zimmet.DeviceId
+                                          && a.Status == ActiveStatus
+                                          && a.Id != zimmet.Id);
+            if (existing != null)
+            {
+                string kime = existing.Personnel?.FullName ?? "başka bir personel";
+                throw new InvalidOperationException(
+                    $"Bu cihaz zaten {kime} üzerine aktif olarak zimmetli. " +
+                    "Önce mevcut zimmeti 'Tamamlandı' veya 'İptal Edildi' olarak kapatın.");
+            }
+        }
+
+        private const string ActiveStatus = "Aktif";
+
         public async Task<bool> AddAsync(Assignment zimmet)
         {
+            await EnsureDeviceNotAlreadyAssignedAsync(zimmet);
+
             try
             {
                 await _context.Assignments.AddAsync(zimmet);
@@ -52,6 +78,18 @@ namespace Zimmet_Bakim_Takip.Services
 
         public async Task<bool> UpdateAsync(Assignment zimmet)
         {
+            try
+            {
+                await EnsureDeviceNotAlreadyAssignedAsync(zimmet);
+            }
+            catch (InvalidOperationException)
+            {
+                // Diyalog izlenen nesneyi değiştirmiş olabilir; kaydedilmemiş değişiklikler
+                // sonraki bir SaveChanges ile yanlışlıkla yazılmasın
+                _context.ChangeTracker.Clear();
+                throw;
+            }
+
             try
             {
                 // Cihaz değiştirildiyse eski cihazın durumunu da güncelleyebilmek için sakla

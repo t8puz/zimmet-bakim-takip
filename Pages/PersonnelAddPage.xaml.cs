@@ -41,7 +41,7 @@ namespace Zimmet_Bakim_Takip.Pages
                     LastName = txtLastName.Text.Trim(),
                     Department = txtDepartment.Text.Trim(),
                     Position = txtPosition.Text.Trim(),
-                    Email = txtEmail.Text.Trim(),
+                    Email = string.IsNullOrWhiteSpace(txtEmail.Text) ? null : txtEmail.Text.Trim(), // boş e-posta benzersiz indeksle çakışmasın
                     Phone = txtPhone.Text.Trim(),
                     Address = txtAddress.Text.Trim(),
                     IsActive = chkIsActive.IsChecked ?? true,
