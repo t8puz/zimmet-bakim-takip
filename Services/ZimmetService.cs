@@ -184,6 +184,49 @@ namespace Zimmet_Bakim_Takip.Services
             }
         }
 
+        private const string CompletedStatus = "Tamamlandı";
+
+        public async Task<bool> ReturnAsync(int id, DateTime returnDate, string? note = null)
+        {
+            var zimmet = await _context.Assignments.FirstOrDefaultAsync(a => a.Id == id);
+            if (zimmet == null) return false;
+
+            if (zimmet.Status != ActiveStatus)
+            {
+                throw new InvalidOperationException(
+                    $"Sadece aktif zimmetler iade alınabilir. Bu zimmetin durumu: {zimmet.Status}.");
+            }
+
+            if (returnDate.Date < zimmet.AssignmentDate.Date)
+            {
+                throw new InvalidOperationException(
+                    $"İade tarihi zimmet tarihinden ({zimmet.AssignmentDate:dd.MM.yyyy}) önce olamaz.");
+            }
+
+            try
+            {
+                zimmet.ReturnDate = returnDate;
+                zimmet.Status = CompletedStatus;
+                if (!string.IsNullOrWhiteSpace(note))
+                {
+                    string line = $"[İade {returnDate:dd.MM.yyyy}] {note.Trim()}";
+                    zimmet.Notes = string.IsNullOrWhiteSpace(zimmet.Notes) ? line : zimmet.Notes + Environment.NewLine + line;
+                    if (zimmet.Notes.Length > 500) zimmet.Notes = zimmet.Notes[..500];
+                }
+                zimmet.UpdatedAt = DateTime.Now;
+                zimmet.UpdatedBy = Environment.UserName;
+
+                await _context.SaveChangesAsync();
+                await SyncDeviceStatusAsync(zimmet.DeviceId);
+                return true;
+            }
+            catch (Exception)
+            {
+                _context.ChangeTracker.Clear();
+                return false;
+            }
+        }
+
         public async Task<List<Assignment>> GetRecentAssignmentsAsync(int count)
         {
             return await _context.Assignments

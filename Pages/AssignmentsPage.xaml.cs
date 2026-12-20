@@ -255,6 +255,72 @@ namespace Zimmet_Bakim_Takip.Pages
             }
         }
         
+        // Tek tıkla iade: iade tarihini yazar, zimmeti kapatır, cihazı müsait yapar
+        private async void ReturnAssignment_Click(object sender, RoutedEventArgs e)
+        {
+            if (_isLoading) return;
+
+            var assignment = GetSelectedAssignment(sender);
+            if (assignment == null) return;
+
+            var dialog = new ReturnAssignmentDialog(assignment) { Owner = Window.GetWindow(this) };
+            if (dialog.ShowDialog() != true) return;
+
+            try
+            {
+                bool ok = await App.ZimmetService.ReturnAsync(assignment.Id, dialog.ReturnDate, dialog.Note);
+                await LoadAssignmentsAsync();
+
+                if (!ok)
+                {
+                    MessageBox.Show("İade kaydedilemedi. Lütfen tekrar deneyin.", "Hata", MessageBoxButton.OK, MessageBoxImage.Error);
+                    return;
+                }
+
+                var result = MessageBox.Show(
+                    $"{assignment.Device?.Name} cihazı iade alındı ve müsait duruma getirildi.\n\nİade tutanağını şimdi açmak ister misiniz?",
+                    "İade Alındı", MessageBoxButton.YesNo, MessageBoxImage.Information);
+                if (result == MessageBoxResult.Yes)
+                {
+                    var updated = await App.ZimmetService.GetByIdAsync(assignment.Id);
+                    if (updated != null) ShowTutanak(updated);
+                }
+            }
+            catch (InvalidOperationException ex)
+            {
+                MessageBox.Show(ex.Message, "Uyarı", MessageBoxButton.OK, MessageBoxImage.Warning);
+                await LoadAssignmentsAsync();
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show($"İade alınırken bir hata oluştu: {ex.Message}", "Hata", MessageBoxButton.OK, MessageBoxImage.Error);
+            }
+        }
+
+        // Zimmet / iade tutanağını önizleme penceresinde aç (oradan yazdırılır veya PDF'e kaydedilir)
+        private void PrintTutanak_Click(object sender, RoutedEventArgs e)
+        {
+            if (_isLoading) return;
+
+            var assignment = GetSelectedAssignment(sender);
+            if (assignment == null) return;
+
+            ShowTutanak(assignment);
+        }
+
+        private void ShowTutanak(Assignment assignment)
+        {
+            try
+            {
+                var window = new TutanakPreviewWindow(assignment) { Owner = Window.GetWindow(this) };
+                window.ShowDialog();
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show($"Tutanak oluşturulurken bir hata oluştu: {ex.Message}", "Hata", MessageBoxButton.OK, MessageBoxImage.Error);
+            }
+        }
+
         // Seçili zimmeti alır
         private Assignment? GetSelectedAssignment(object sender)
         {

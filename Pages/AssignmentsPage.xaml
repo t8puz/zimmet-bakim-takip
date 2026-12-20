@@ -159,7 +159,7 @@
                         <ColumnDefinition Width="*"/>
                         <ColumnDefinition Width="*"/>
                         <ColumnDefinition Width="*"/>
-                        <ColumnDefinition Width="120"/>
+                        <ColumnDefinition Width="170"/>
                     </Grid.ColumnDefinitions>
 
                     <TextBlock Text="#" Foreground="{DynamicResource TertiaryTextBrush}" FontSize="14" FontWeight="SemiBold"/>
@@ -184,7 +184,7 @@
                                     <ColumnDefinition Width="*"/>
                                     <ColumnDefinition Width="*"/>
                                     <ColumnDefinition Width="*"/>
-                                    <ColumnDefinition Width="120"/>
+                                    <ColumnDefinition Width="170"/>
                                 </Grid.ColumnDefinitions>
 
                                 <!-- Dinamik Veri Bağlantıları -->
@@ -225,6 +225,30 @@
                                 </Border>
                                 
                                 <StackPanel Grid.Column="5" Orientation="Horizontal" HorizontalAlignment="Center" VerticalAlignment="Center">
+                                    <!-- İade Al: yalnızca aktif zimmetlerde görünür -->
+                                    <Button Content="&#xE7A7;"
+                                            FontFamily="Segoe MDL2 Assets"
+                                            Foreground="{DynamicResource SuccessBrush}"
+                                            Click="ReturnAssignment_Click"
+                                            Margin="0,0,5,0"
+                                            ToolTip="İade Al">
+                                        <Button.Style>
+                                            <Style TargetType="Button" BasedOn="{StaticResource ActionButtonStyle}">
+                                                <Setter Property="Visibility" Value="Collapsed"/>
+                                                <Style.Triggers>
+                                                    <DataTrigger Binding="{Binding Status}" Value="Aktif">
+                                                        <Setter Property="Visibility" Value="Visible"/>
+                                                    </DataTrigger>
+                                                </Style.Triggers>
+                                            </Style>
+                                        </Button.Style>
+                                    </Button>
+                                    <Button Style="{StaticResource ActionButtonStyle}"
+                                            Content="&#xE749;"
+                                            FontFamily="Segoe MDL2 Assets"
+                                            Click="PrintTutanak_Click"
+                                            Margin="0,0,5,0"
+                                            ToolTip="Zimmet Tutanağı (Yazdır / PDF)" />
                                     <Button Style="{StaticResource ActionButtonStyle}" 
                                             Content="&#xE70F;" 
                                             FontFamily="Segoe MDL2 Assets"

@@ -221,6 +221,21 @@ namespace Zimmet_Bakim_Takip.Pages
             }
         }
 
+        // Cihazın zimmet ve bakım geçmişini göster
+        private void DeviceHistoryButton_Click(object sender, RoutedEventArgs e)
+        {
+            if (isLoading) return;
+
+            if (sender is Button button && button.Tag is int deviceId)
+            {
+                var device = allDevices.FirstOrDefault(d => d.Id == deviceId);
+                if (device == null) return;
+
+                var window = new Dialogs.DeviceHistoryWindow(device) { Owner = Window.GetWindow(this) };
+                window.ShowDialog();
+            }
+        }
+
         private async void EditDeviceButton_Click(object sender, RoutedEventArgs e)
         {
             if (isLoading) return;
