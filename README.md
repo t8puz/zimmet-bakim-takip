@@ -74,10 +74,10 @@ Eğer program çalışmazsa, .NET 8.0 Desktop Runtime'ı yükleyin:
 ### Geliştiriciler İçin
 ```bash
 # Repository'yi klonlayın
-git clone https://github.com/kullaniciadi/zimmet-bakim-takip.git
+git clone https://github.com/t8puz/zimmet-bakim-takip.git
 
 # Proje klasörüne gidin
-cd zimmet-bakim-takip/Zimmet_Bakim_Takip
+cd zimmet-bakim-takip
 
 # Bağımlılıkları yükleyin
 dotnet restore
@@ -93,10 +93,26 @@ dotnet run
 1. **Yukarıdaki "Hızlı İndirme" bölümünden** zip dosyasını indirin
 2. **Zip dosyasını açın** ve bir klasöre çıkarın
 3. **Zimmet_Bakim_Takip.exe** dosyasına çift tıklayın
-4. **İlk giriş** için varsayılan kullanıcıyı kullanın:
-   - **Kullanıcı Adı**: `admin`
-   - **Şifre**: `admin123`
-5. **Güvenlik için** ilk girişten sonra şifrenizi değiştirin
+4. Uygulama şu anda **giriş ekranı olmadan**, yönetici yetkisiyle açılır (giriş ekranı devre dışıdır).
+   Veritabanında varsayılan kullanıcılar (`admin` / `admin123`, `kullanici` / `kullanici123`) tanımlıdır;
+   giriş ekranı yeniden etkinleştirilirse bu şifreleri mutlaka değiştirin.
+
+## 🖥️ Başka Bilgisayarlara Kurulum ve Veri
+
+### Paket hazırlama (geliştirici)
+1. Visual Studio'da projeye sağ tıklayıp **Publish** > **Folder** seçin. Ayarlar: Hedef çalışma zamanı `win-x64`, dağıtım modu **Self-contained**, **Tek dosya (Single file) kapalı**.
+2. Çıkan klasörün tamamını zip'leyin (tek dosya yerine klasör önerilir; SQLite yerel bileşenleri sorunsuz yüklenir).
+3. Hedef bilgisayarda .NET kurulumu gerekmez. Windows 10/11 (x64) yeterlidir.
+4. Yayınlamadan önce temiz bir bilgisayarda ya da Windows Sandbox'ta bir kez deneyin.
+
+### Verinin nerede durduğu
+- **Varsayılan (SQLite, yerel):** Her bilgisayarda veritabanı `Belgeler\ZimmetBakimTakip\ZimmetBakim.db` dosyasındadır.
+  Bilgisayarlar birbirinin verisini görmez.
+- **Ortak veri (SQL Server):** `%AppData%\ZimmetBakimTakip\shared_db_settings.json` dosyasında
+  `"DbProvider": "sqlserver"` ve `"SqlServerConnectionString": "..."` ayarlanır. Şema ilk açılışta oluşturulur;
+  sonraki sürümlerde şema değişirse elle güncelleme gerekebilir.
+- SQLite dosyasını ağ klasöründen aynı anda birden fazla kişiyle **kullanmayın** (kilitlenme ve bozulma riski).
+- Sürüm güncellemeden önce veritabanı dosyasını yedekleyin.
 
 ## 📖 Kullanım Kılavuzu
 
@@ -233,7 +249,7 @@ Bu proje MIT Lisansı altında lisanslanmıştır. Detaylar için [LICENSE](LICE
 **Muhammed Topuz**
 - 📧 E-posta: [mametopuz1@gmail.com](mailto:mametopuz1@gmail.com)
 - 💼 LinkedIn: [Profil Linki](https://linkedin.com/in/muhammed-topuz)
-- 🐱 GitHub: [GitHub Profili](https://github.com/kullaniciadi)
+- 🐱 GitHub: [GitHub Profili](https://github.com/t8puz)
 
 ---
 

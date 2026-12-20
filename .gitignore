@@ -366,3 +366,9 @@ error_log.txt
 
 # User-specific files (MonoDevelop/Xamarin Studio)
 *.userprefs 
+
+# Dağıtım paketleri ve yerel veri
+*.zip
+*.db-shm
+*.db-wal
+shared_db_settings.json

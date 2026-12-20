@@ -32,7 +32,6 @@ namespace Zimmet_Bakim_Takip.Database
                 
                 // Log seviyesini ayarlama
                 optionsBuilder
-                    .EnableSensitiveDataLogging()
                     .EnableDetailedErrors()
                     .LogTo(message => Debug.WriteLine(message), Microsoft.Extensions.Logging.LogLevel.Information);
                     

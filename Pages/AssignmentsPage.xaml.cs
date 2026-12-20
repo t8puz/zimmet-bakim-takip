@@ -122,7 +122,12 @@ namespace Zimmet_Bakim_Takip.Pages
                 try
                 {
                     var newAssignment = dialog.Assignment;
-                    await App.ZimmetService.AddAsync(newAssignment);
+                    bool added = await App.ZimmetService.AddAsync(newAssignment);
+                    if (!added)
+                    {
+                        MessageBox.Show("Zimmet kaydedilemedi. Lütfen bilgileri kontrol edip tekrar deneyin.", "Hata", MessageBoxButton.OK, MessageBoxImage.Error);
+                        return;
+                    }
                     
                     // Zimmeti koleksiyona ekle
                     _assignments.Add(newAssignment);
@@ -176,7 +181,13 @@ namespace Zimmet_Bakim_Takip.Pages
                 try
                 {
                     var updatedAssignment = dialog.Assignment;
-                    await App.ZimmetService.UpdateAsync(updatedAssignment);
+                    bool updated = await App.ZimmetService.UpdateAsync(updatedAssignment);
+                    if (!updated)
+                    {
+                        MessageBox.Show("Zimmet güncellenemedi. Lütfen bilgileri kontrol edip tekrar deneyin.", "Hata", MessageBoxButton.OK, MessageBoxImage.Error);
+                        await LoadAssignmentsAsync();
+                        return;
+                    }
                     
                     // Listeyi yenile
                     await LoadAssignmentsAsync();
@@ -208,7 +219,12 @@ namespace Zimmet_Bakim_Takip.Pages
             {
                 try
                 {
-                    await App.ZimmetService.DeleteAsync(assignment.Id);
+                    bool deleted = await App.ZimmetService.DeleteAsync(assignment.Id);
+                    if (!deleted)
+                    {
+                        MessageBox.Show("Zimmet silinemedi. Lütfen tekrar deneyin.", "Hata", MessageBoxButton.OK, MessageBoxImage.Error);
+                        return;
+                    }
                     
                     // Zimmeti koleksiyondan kaldır
                     _assignments.Remove(assignment);

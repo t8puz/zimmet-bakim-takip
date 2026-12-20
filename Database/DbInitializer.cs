@@ -24,6 +24,14 @@ namespace Zimmet_Bakim_Takip.Database
                 await SeedUsersAsync(context);
                 Debug.WriteLine("DbInitializer: Kullanıcı başlangıç verileri işlendi.");
 
+                // Aşağıdaki şema kontrolleri yalnızca SQLite içindir (SQL Server şemasını EnsureCreated oluşturur)
+                if (context.Database.ProviderName == null ||
+                    !context.Database.ProviderName.Contains("Sqlite", StringComparison.OrdinalIgnoreCase))
+                {
+                    Debug.WriteLine("DbInitializer: SQLite dışı sağlayıcı, ek şema kontrolleri atlandı.");
+                    return;
+                }
+
                 // SQLite bağlantısı açılır
                 string connectionString = context.Database.GetConnectionString();
                 using IDbConnection connection = new SQLiteConnection(connectionString);
