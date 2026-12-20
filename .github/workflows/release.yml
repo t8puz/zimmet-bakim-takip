@@ -17,21 +17,21 @@ jobs:
       uses: actions/checkout@v4
       
     - name: Setup .NET
-      uses: actions/setup-dotnet@v3
+      uses: actions/setup-dotnet@v4
       with:
         dotnet-version: ${{ env.DOTNET_VERSION }}
         
     - name: Restore dependencies
-      run: dotnet restore Zimmet_Bakim_Takip/Zimmet_Bakim_Takip.csproj
+      run: dotnet restore Zimmet_Bakim_Takip.csproj
       
     - name: Build
-      run: dotnet build Zimmet_Bakim_Takip/Zimmet_Bakim_Takip.csproj --configuration Release --no-restore
+      run: dotnet build Zimmet_Bakim_Takip.csproj --configuration Release --no-restore
       
     - name: Publish Windows x64
-      run: dotnet publish Zimmet_Bakim_Takip/Zimmet_Bakim_Takip.csproj --configuration Release --runtime win-x64 --output ./release/win-x64 --self-contained true -p:PublishSingleFile=true
+      run: dotnet publish Zimmet_Bakim_Takip.csproj --configuration Release --runtime win-x64 --output ./release/win-x64 --self-contained true -p:PublishSingleFile=true
       
     - name: Publish Windows x86
-      run: dotnet publish Zimmet_Bakim_Takip/Zimmet_Bakim_Takip.csproj --configuration Release --runtime win-x86 --output ./release/win-x86 --self-contained true -p:PublishSingleFile=true
+      run: dotnet publish Zimmet_Bakim_Takip.csproj --configuration Release --runtime win-x86 --output ./release/win-x86 --self-contained true -p:PublishSingleFile=true
       
     - name: Create ZIP archives
       run: |
